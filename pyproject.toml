@@ -1,0 +1,71 @@
+[build-system]
+requires = ["setuptools>=77.0.3"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "windows-mcp-workbench"
+version = "0.1.0"
+description = "A Windows-MCP fork with bounded input sequences, visual feedback, and UI Automation tools."
+readme = "README.md"
+requires-python = ">=3.14"
+authors = [{ name = "Jeomon George" }, { name = "Windows MCP Workbench contributors" }]
+license = "MIT AND Apache-2.0"
+license-files = ["LICENSE.md", "LICENSE-APACHE-2.0", "THIRD_PARTY_NOTICES.md"]
+keywords = ["mcp", "windows", "desktop", "ui-automation"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Operating System :: Microsoft :: Windows :: Windows 10",
+    "Operating System :: Microsoft :: Windows :: Windows 11",
+    "Programming Language :: Python :: 3.14",
+]
+dependencies = [
+    "click>=8.2.1",
+    "comtypes>=1.4.15",
+    "dxcam>=0.3.0",
+    "fastmcp>=4.0.11,<5",
+    "fuzzywuzzy>=0.18.0",
+    "markdownify>=1.1.0",
+    "mcp>=2.3,<3",
+    "pillow>=11.2.1",
+    "platformdirs>=4.3.8",
+    "psutil>=7.0.0",
+    "pydantic>=2.11,<3",
+    "pygments>=2.20.0",
+    "python-levenshtein>=0.27.1",
+    "pywin32>=311",
+    "requests>=2.33.0",
+    "starlette>=0.46",
+    "tabulate>=0.9.0",
+    "thefuzz>=0.22.1",
+    "urllib3>=2.4",
+    "uvicorn>=0.35",
+]
+
+[project.optional-dependencies]
+vision = ["numpy>=2.3.3", "opencv-python>=4.12"]
+dev = ["ruff>=0.9.0", "pytest>=8.4", "pytest-asyncio>=1.0"]
+
+[project.urls]
+Upstream = "https://github.com/CursorTouch/Windows-MCP"
+
+[project.scripts]
+windows-mcp-workbench = "windows_mcp.__main__:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py314"
+
+[tool.ruff.lint]
+select = ["E", "F", "W"]
+ignore = ["E501"]
+
+[tool.ruff.lint.per-file-ignores]
+"src/windows_mcp/uia/*.py" = ["F403", "F405"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+pythonpath = ["src"]
