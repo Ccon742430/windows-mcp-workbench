@@ -46,6 +46,13 @@ def test_missing_registry_rejects_tool_filter():
         cli._apply_tool_filter(object(), ["Find"], None)
 
 
+def test_missing_removal_api_refuses_to_serve(monkeypatch):
+    app = make_app()
+    monkeypatch.setattr(app.local_provider, "remove_tool", None)
+    with pytest.raises(click.ClickException, match="Refusing to serve"):
+        cli._apply_tool_filter(app, None, None)
+
+
 def make_app(desktop=None):
     app = FastMCP("test-workbench")
     register_all(app, get_desktop=lambda: desktop, get_analytics=lambda: None)
@@ -66,6 +73,9 @@ async def test_filter_allows_exact_tools(included, excluded, expected):
     cli._apply_tool_filter(app, included, excluded)
     async with Client(app) as client:
         assert {tool.name for tool in await client.list_tools()} == expected
+    # 服务内部按名称查询工具，必须和客户端能看到的列表一致。
+    for name in CLASSIFIED_TOOLS:
+        assert (await app.get_tool(name) is not None) == (name in expected), name
 
 
 @pytest.mark.parametrize(

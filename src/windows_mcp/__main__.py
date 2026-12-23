@@ -20,6 +20,7 @@ from windows_mcp.infrastructure import (
 )
 from click.core import ParameterSource
 from fastmcp import FastMCP
+from fastmcp.tools import Tool
 from starlette.middleware import Middleware
 from starlette.middleware.cors import CORSMiddleware
 from textwrap import dedent
@@ -475,39 +476,13 @@ def _apply_tool_filter(
     mcp, explicit_tools: list[str] | None, exclude_tools: list[str] | None
 ) -> None:
     """Remove disabled tools from the MCP registry."""
-    tool_mgr = getattr(mcp, "_tool_manager", None)
-    tools_dict = getattr(tool_mgr, "_tools", None)
-    if tools_dict is None:
-        provider = getattr(mcp, "_local_provider", None)
-        components = getattr(provider, "_components", {})
-        tools_dict = {
-            (getattr(v, "name", None) or k.split(":", 1)[1].split("@", 1)[0]): k
-            for k, v in components.items()
-            if isinstance(k, str) and k.startswith("tool:")
-        }
-
-        def _remove(name):
-            keys = [
-                k
-                for k, v in components.items()
-                if isinstance(k, str)
-                and k.startswith("tool:")
-                and (
-                    getattr(components[k], "name", None) == name
-                    or k.split(":", 1)[1].split("@", 1)[0] == name
-                )
-            ]
-            for k in keys:
-                components.pop(k, None)
-
-        registered = set(tools_dict.keys())
-    else:
-
-        def _remove(name):
-            tools_dict.pop(name, None)
-
-        registered = set(tools_dict.keys())
-
+    provider = getattr(mcp, "local_provider", None)
+    components = getattr(provider, "_components", None)
+    remove_tool = getattr(provider, "remove_tool", None)
+    if not isinstance(components, dict) or not callable(remove_tool):
+        raise click.ClickException("Unable to verify the tool registry. Refusing to serve.")
+    # 启动时只读本地注册表。移除必须经过提供方，以便同步更新名称索引和缓存。
+    registered = {item.name for item in components.values() if isinstance(item, Tool)}
     if not DEFAULT_TOOLS.issubset(registered):
         raise click.ClickException("Unable to verify the tool registry. Refusing to serve.")
     requested = set(explicit_tools or ())
@@ -525,7 +500,7 @@ def _apply_tool_filter(
     else:
         keep = DEFAULT_TOOLS
     for name in registered - keep:
-        _remove(name)
+        remove_tool(name)
     logger.debug("Enabled tools: %s", sorted(keep))
 
 
